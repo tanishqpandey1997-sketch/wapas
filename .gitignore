@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+.vercel/
+.env*
+!.env.example
+render/
+out/
+__pycache__/
+*.log
+wapas-site/

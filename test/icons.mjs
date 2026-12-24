@@ -1,0 +1,5 @@
+// node test/icons.mjs <port>: draws the app icons from the logo
+import {launch,sleep} from './browser.mjs';import fs from 'fs';
+const b=await launch(+process.argv[2]),p=await b.page(512,512,false);
+const mark='<path d="M13 9l-5 5 5 5M9 14h9a5 5 0 0 1 0 10h-3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+for(const [f,n,full] of [['icon-192',192,0],['icon-512',512,0],['icon-180',180,1],['icon-full',512,1]]){const d=await p.ev(`(async()=>{const i=new Image();i.src='data:image/svg+xml,'+encodeURIComponent(${JSON.stringify(`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}" viewBox="0 0 32 32"><rect width="32" height="32" rx="${full?0:8}"/><g transform="translate(16 16) scale(${full?.86:1}) translate(-15.5 -16.5)">${mark}</g></svg>`)});await i.decode();const c=document.createElement('canvas');c.width=c.height=${n};c.getContext('2d').drawImage(i,0,0);return c.toDataURL().split(',')[1]})()`);fs.writeFileSync(new URL('../app/'+f+'.png',import.meta.url),Buffer.from(d,'base64'))}b.close();process.exit()

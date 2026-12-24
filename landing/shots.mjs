@@ -1,0 +1,4 @@
+// node shots.mjs <app url> <outdir>: device pictures for the download cards
+import {launch,sleep} from '../test/browser.mjs';import fs from 'fs';const [,,U,O]=process.argv,b=await launch(9611);
+const go=async(w,h,m,s,n,js)=>{const p=await b.page(w,h,m);await p.send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:s,mobile:m});await p.send('Page.navigate',{url:U+'?demo'});await sleep(1500);if(js)await p.ev(js);await p.ev(`document.head.insertAdjacentHTML('beforeend','<style>.hint{animation:none!important}</style>');1`);await sleep(700);const r=await p.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(O+'/'+n+'.png',Buffer.from(r.result.data,'base64'))};
+await go(1240,820,false,2,'win',`DO.bulk();document.querySelector('#toast').className='';1`);await go(390,844,true,3,'ios');await go(390,844,true,3,'and',`db.lang='hi';draw();1`);b.close();process.exit()

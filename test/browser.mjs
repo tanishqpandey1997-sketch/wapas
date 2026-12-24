@@ -1,0 +1,11 @@
+// Small headless Chrome helper: launch(port) -> page(w,h,mobile) -> ev, shot, errs
+import {spawn} from 'child_process';import fs from 'fs';import os from 'os';import path from 'path';
+export const sleep=t=>new Promise(r=>setTimeout(r,t));
+export async function launch(port){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'opsprof-')),c=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--remote-debugging-port='+port,'--user-data-dir='+dir,'--no-first-run','--mute-audio','--hide-scrollbars','--autoplay-policy=no-user-gesture-required','about:blank'],{stdio:'ignore'});
+ const close=()=>{c.kill();try{fs.rmSync(dir,{recursive:true,force:true})}catch{}};process.on('exit',close);
+ for(let i=0;i<60;i++){try{await fetch(`http://127.0.0.1:${port}/json/version`);break}catch{await sleep(150)}}
+ return {close,page:async(w,h,m=false)=>{const t=await(await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'})).json(),ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const W=new Map,errs=[];
+  ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.id){W.get(d.id)?.(d);W.delete(d.id)}else if(d.method==='Runtime.exceptionThrown')errs.push(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text);else if(d.method==='Network.responseReceived'&&d.params.response.status>=400)errs.push(d.params.response.status+' '+d.params.response.url)};
+  const send=(method,params={})=>new Promise(r=>{const i=++id;W.set(i,r);ws.send(JSON.stringify({id:i,method,params}))});
+  for(const x of['Page','Runtime','Network'])await send(x+'.enable');await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:m});if(m)await send('Emulation.setTouchEmulationEnabled',{enabled:true});
+  return {send,errs,ev:async x=>{const r=await send('Runtime.evaluate',{expression:x,awaitPromise:true,returnByValue:true});if(r.result?.exceptionDetails)errs.push('ev '+(r.result.exceptionDetails.exception?.description||'')+' '+x.slice(0,80));return r.result?.result?.value},shot:async f=>{const r=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(f,Buffer.from(r.result.data,'base64'))}}}}}
